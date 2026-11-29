@@ -11,19 +11,17 @@
 #include "ChessPiece.h"
 #include "Console.h"
 #include "ITextBlockManager.h"
-
+#include "Move.h"
 #include "Utilits.h"
 #include "Vector2.h"
 
 class BaseChessboard : public ITextBlockManager
 {
 protected:
-    using Corners = std::array<CornerEdgeCell, 4>;
-
-private:
     using RGB = TextBlock::RGB;
     using Color = TextBlock::Color;
     using Line = TextBlock::Line;
+    using Corners = std::array<CornerEdgeCell, 4>;
 
     struct ChessboardParts final
     {
@@ -49,7 +47,6 @@ private:
         std::vector<EdgeConnector> topEdgeConnectors;
         std::vector<EdgeConnector> bottomEdgeConnectors;
     };
-
 public:
     const std::size_t CHESSBOARD_SIZE;
 
@@ -66,9 +63,11 @@ private:
     bool _isInverted = false;
 
     int _selectedCellIndex = -1;
-    int _selectedMarkedCellIndex = -1;
+    int _selectedMarkedPositionIndex = -1;
 
-    std::vector<Vector2> _positionsOfMarkedCells{};
+    std::vector<Move::AbsolutePosition> _positionsOfMarkedCells{};
+
+    Move::LastMoveContext _lastMoveCtx{.boardOfMove = this};
 
 public:
 	constexpr explicit BaseChessboard(std::size_t chessboardSize);
@@ -78,6 +77,10 @@ public:
     constexpr std::size_t GetChessboardSize() const noexcept;
     constexpr Vector2 GetSizeInChars() const noexcept override;
     constexpr void SetIsInverted(bool isInverted) noexcept;
+
+    constexpr Vector2 CalculateCellPosition(std::size_t index) const noexcept;
+    constexpr std::size_t CalculateCellIndex(Vector2 cellPosition) const noexcept; 
+
     inline void SetPieceOnCell(const std::shared_ptr<ChessPiece>& chessPiece, Vector2 position, bool isPlayerMove) noexcept;
 
     void SetSelectedCell(Vector2 position);
@@ -95,9 +98,6 @@ private:
 
     constexpr void SetEdgesSelection(Vector2 intersection, bool isSelected) noexcept;
     constexpr void SetEdgesSelection(std::size_t intersectionIndex, bool isSelected) noexcept;
-
-    constexpr Vector2 CalculateCellPosition(std::size_t index) const noexcept;
-    constexpr std::size_t CalculateCellIndex(Vector2 cellPosition) const noexcept; 
 
     void SetCellSelection(std::size_t cellIndex, bool isSelected);
     void SetMarkAlongEntireVectorOfMarkedCells(bool isMarked);

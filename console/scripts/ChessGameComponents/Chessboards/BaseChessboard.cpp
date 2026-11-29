@@ -15,24 +15,26 @@ void BaseChessboard::SetSelectedCell(Vector2 position)
 
 void BaseChessboard::SetNextMarkedCell(Utilits::DeltaMove direction)
 {
-	if(_selectedMarkedCellIndex < 0)
+	if(_selectedMarkedPositionIndex < 0)
 		return;
 
-	int nextMarkedIndex = Utilits::FindNextPositionIndex<Vector2>(
+	int nextMarkedIndex = Utilits::FindNextPositionIndex<Move::AbsolutePosition>(
 		_positionsOfMarkedCells, 
-		CalculateCellPosition(_selectedMarkedCellIndex), 
+		_positionsOfMarkedCells[_selectedMarkedPositionIndex].destination, 
 		CHESSBOARD_SIZE,
 		direction,
-		_isInverted
+		_isInverted,
+		[](const auto& el){
+			return el.destination;
+		}
 	);
 
 	if (nextMarkedIndex >= 0)
 	{
-		std::size_t nextGlobalIndex = CalculateCellIndex(_positionsOfMarkedCells[nextMarkedIndex]);
-		SetCellSelection(_selectedMarkedCellIndex, false);
+		SetCellSelection(CalculateCellIndex(_positionsOfMarkedCells[_selectedMarkedPositionIndex].destination), false);
 
-		_selectedMarkedCellIndex = nextGlobalIndex;
-		SetCellSelection(_selectedMarkedCellIndex, true);
+		_selectedMarkedPositionIndex = nextMarkedIndex;
+		SetCellSelection(CalculateCellIndex(_positionsOfMarkedCells[_selectedMarkedPositionIndex].destination), true);
 	}
 }
 
@@ -59,7 +61,7 @@ bool BaseChessboard::CalculateAllowedMoves()
 
 	std::size_t countOfFullPaths = selectedChessPiece->GetCountOfFullPaths();
 	Vector2 anchoredPosition = CalculateCellPosition(_selectedCellIndex);
-	std::span<const ChessPiece::MovePosition> _fullPathForMove;
+	std::span<const Move::RelativePosition> _fullPathForMove;
 	for (int i = 0; i < countOfFullPaths; ++i)
 	{
 		_fullPathForMove = selectedChessPiece->GetFullPathForMove(i);
@@ -67,30 +69,37 @@ bool BaseChessboard::CalculateAllowedMoves()
 		{
 			Vector2 elPosition = anchoredPosition + el.GetPosition();
 			if (!(elPosition.row >= 0 && elPosition.col >= 0 && elPosition.row < CHESSBOARD_SIZE && elPosition.col < CHESSBOARD_SIZE))
-				CONTINUE_OR_BREAK_IF(ChessPiece::MoveModifiers::CONTINUE_DESPITE_BORDERS);
+				CONTINUE_OR_BREAK_IF(Move::Modifiers::CONTINUE_DESPITE_BORDERS);
 			
-			if (el.HasModifiers(ChessPiece::MoveModifiers::CAN_BE_FIRST_ONLY) && hadFirstMove)
-				CONTINUE_OR_BREAK_IF(ChessPiece::MoveModifiers::CONTINUE_DESPITE_FLAGS);
+			if (el.HasModifiers(Move::Modifiers::CAN_BE_FIRST_ONLY) && hadFirstMove)
+				CONTINUE_OR_BREAK_IF(Move::Modifiers::CONTINUE_DESPITE_FLAGS);
 			std::shared_ptr<ChessPiece> potentOppositePiece = _cells[CalculateCellIndex(elPosition)].GetChessPiece();
 
 			if (potentOppositePiece != nullptr)
 			{
 				if (
-					el.HasModifiers(ChessPiece::MoveModifiers::MOVE_WITH_CAPTURING) && 
+					el.HasModifiers(Move::Modifiers::MOVE_WITH_CAPTURING) && 
 					potentOppositePiece->GetIsWhite() != isWhite
 				)
-					_positionsOfMarkedCells.push_back(elPosition);
+					_positionsOfMarkedCells.emplace_back(elPosition, elPosition);
 
-				CONTINUE_OR_BREAK_IF(ChessPiece::MoveModifiers::CONTINUE_DESPITE_PIECES);
+				CONTINUE_OR_BREAK_IF(Move::Modifiers::CONTINUE_DESPITE_PIECES);
 			}
-			else if (el.HasModifiers(ChessPiece::MoveModifiers::MOVE_TO_EMPTY_CELL))
-				_positionsOfMarkedCells.push_back(elPosition);
+			else if (el.HasModifiers(Move::Modifiers::MOVE_TO_EMPTY_CELL))
+				_positionsOfMarkedCells.emplace_back(elPosition);
 			else
 			{
-				CONTINUE_OR_BREAK_IF(ChessPiece::MoveModifiers::CONTINUE_DESPITE_FLAGS);
+				CONTINUE_OR_BREAK_IF(Move::Modifiers::CONTINUE_DESPITE_FLAGS);
 			}
 		}
 	}
+
+	auto specificPositions = selectedChessPiece->GetSpecificAbsolutePositions(_lastMoveCtx);
+	_positionsOfMarkedCells.insert(
+		_positionsOfMarkedCells.end(), 
+		std::move_iterator(specificPositions.begin()), 
+		std::move_iterator(specificPositions.end())
+	);
 	
 	if (_positionsOfMarkedCells.size() > 0)
 	{
@@ -112,25 +121,35 @@ void BaseChessboard::ClearAllowedMoves()
 
 bool BaseChessboard::ConfirmBothSelectedCells()
 {
-	if (_selectedCellIndex < 0 || _selectedMarkedCellIndex < 0)
+	if (_selectedCellIndex < 0 || _selectedMarkedPositionIndex < 0)
 		return false;
 
 	
 	auto movingPiece = _cells[_selectedCellIndex].GetChessPiece();
 	if (movingPiece != nullptr)
 	{
-		auto erasingPiece = _cells[_selectedMarkedCellIndex].GetChessPiece();
-		if (erasingPiece == nullptr || erasingPiece->GetIsWhite() != movingPiece->GetIsWhite())
-		{
-			_cells[_selectedCellIndex].RemovePieceFromCell();
-			if (erasingPiece != nullptr)
-				erasingPiece->SetErasureMark();
-			SetPieceOnCell(movingPiece, CalculateCellPosition(_selectedMarkedCellIndex), true);
+		auto& erasingPiecePosition = _positionsOfMarkedCells[_selectedMarkedPositionIndex].capturablePiecePosition;
 
-			ClearAllowedMoves();
-			SetSelectedCell(movingPiece->GetPosition());
-			return true;
+		if (erasingPiecePosition.has_value())
+		{
+			auto erasingPiece = _cells[CalculateCellIndex((*erasingPiecePosition))].GetChessPiece();
+			if (erasingPiece != nullptr)
+			{
+				if (erasingPiece->GetIsWhite() != movingPiece->GetIsWhite())
+					erasingPiece->SetErasureMark();
+				else
+					return false;
+			}
 		}
+
+		_cells[_selectedCellIndex].RemovePieceFromCell();
+		_lastMoveCtx.lastMovedPiece = movingPiece;
+		_lastMoveCtx.wasItFirstMove = !movingPiece->GetHadFirstMove();
+		
+		SetPieceOnCell(movingPiece, _positionsOfMarkedCells[_selectedMarkedPositionIndex].destination, true);
+		ClearAllowedMoves();
+		SetSelectedCell(movingPiece->GetPosition());
+		return true;
 	}
 
 	return false;
@@ -203,41 +222,55 @@ void BaseChessboard::SetCellSelection(std::size_t cellIndex, bool isSelected)
 
 void BaseChessboard::SetMarkAlongEntireVectorOfMarkedCells(bool isMarked)
 {
-	for (const Vector2& el : _positionsOfMarkedCells)
-		_cells[CalculateCellIndex(el)].SetMark(isMarked);
+	for (const auto& el : _positionsOfMarkedCells)
+	{
+		if (isMarked && el.capturablePiecePosition.has_value() && *el.capturablePiecePosition != el.destination)
+		{
+			std::weak_ptr<ChessPiece> cp = _cells[CalculateCellIndex(*el.capturablePiecePosition)].GetChessPiece();
+			_cells[CalculateCellIndex(el.destination)].SetMark(
+				isMarked, 
+				{&cp, 1}
+			);
+		}
+		else
+			_cells[CalculateCellIndex(el.destination)].SetMark(isMarked); 
+	}
+
 
 	if (!isMarked)
 	{
-		if (_selectedMarkedCellIndex >= 0)
+		if (_selectedMarkedPositionIndex >= 0)
 		{
-			SetCellSelection(_selectedMarkedCellIndex, false);
-			_selectedMarkedCellIndex = -1;
+			SetCellSelection(CalculateCellIndex(_positionsOfMarkedCells[_selectedMarkedPositionIndex].destination), false);
+			_selectedMarkedPositionIndex = -1;
 			SetEdgesSelection(_selectedCellIndex, true);
 		}
 		return;
 	}
 
-	int nearestMarkedIndex = Utilits::FindNextPositionIndex<Vector2>(
+	_selectedMarkedPositionIndex = Utilits::FindNextPositionIndex<Move::AbsolutePosition>(
 		_positionsOfMarkedCells, 
 		CalculateCellPosition(_selectedCellIndex), 
 		CHESSBOARD_SIZE,
 		Utilits::DeltaMove::UP, 
-		false
+		_isInverted,
+		[](const Move::AbsolutePosition& el){
+			return el.destination;
+		}
 	);
 
 		
-	if (nearestMarkedIndex >= 0)
+	if (_selectedMarkedPositionIndex >= 0)
 	{
 		SetEdgesSelection(_selectedCellIndex, false);
-		_selectedMarkedCellIndex = CalculateCellIndex(_positionsOfMarkedCells[nearestMarkedIndex]);
-		SetCellSelection(_selectedMarkedCellIndex, true);
+		SetCellSelection(CalculateCellIndex(_positionsOfMarkedCells[_selectedMarkedPositionIndex].destination), true);
 	}
 }
 
 void BaseChessboard::SortPositionsOfMarkedCells()
 {
-	std::ranges::sort(_positionsOfMarkedCells, {}, [](const Vector2& v){
-		return std::tie(v.row, v.col);
+	std::ranges::sort(_positionsOfMarkedCells, {}, [](const auto& el){
+		return std::tie(el.destination.row, el.destination.col);
 	});
 }
 

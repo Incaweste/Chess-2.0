@@ -1,7 +1,5 @@
 #pragma once
 
-#include <cmath>
-
 class Vector2
 {
 public:
@@ -46,9 +44,11 @@ public:
         return *this;
     }
 
-    float GetVectorLength() const noexcept
+    constexpr bool operator==(const Vector2&) const noexcept = default;
+
+    constexpr int GetVectorLengthSquared() const noexcept
     {
-        return std::sqrtf(static_cast<float>(row * row + col * col));
+        return row * row + col * col;
     }
 
     friend constexpr Vector2 operator+(Vector2 first, const Vector2& second) noexcept

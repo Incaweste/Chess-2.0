@@ -24,9 +24,9 @@ public:
 private:
     GameState _currentGameState = GameState::PIECE_SELECTION;
 
-    std::shared_ptr<BaseChessboard> _chessboard;
     //std::vector<ITextBlockManager> _activeBlocks; ???
 
+    std::shared_ptr<BaseChessboard> _chessboard;    
     std::unique_ptr<Player> _activePlayer;
     std::unique_ptr<Player> _inactivePlayer;
 public:

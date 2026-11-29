@@ -79,6 +79,8 @@ constexpr void BaseChessboard::BuildChessboard()
 		_edges.topEdgeConnectors.emplace_back(ChessboardParts::TOP_BORDER, EdgeConnector::Type::TOP);
 		_edges.bottomEdgeConnectors.emplace_back(ChessboardParts::BOTTOM_BORDER, EdgeConnector::Type::BOTTOM);
 	}
+
+	_lastMoveCtx.cellsOfBoardOfMove = _cells;
 }
 
 

@@ -1,61 +1,5 @@
 #pragma once
 
-constexpr ChessPiece::MoveModifiers operator|(
-    ChessPiece::MoveModifiers first, 
-    ChessPiece::MoveModifiers second
-) noexcept
-{
-    return static_cast<ChessPiece::MoveModifiers>(
-        static_cast<std::size_t>(first) | static_cast<std::size_t>(second)
-    );
-}
-
-constexpr ChessPiece::MoveModifiers operator&(
-    ChessPiece::MoveModifiers first, 
-    ChessPiece::MoveModifiers second
-) noexcept
-{
-    return static_cast<ChessPiece::MoveModifiers>(
-        static_cast<std::size_t>(first) & static_cast<std::size_t>(second)
-    );
-}
-
-struct ChessPiece::MovePosition
-{
-private:
-    friend ChessPiece;
-    Vector2 _position{0, 0};
-    MoveModifiers _moveModifiers = MoveModifiers::MOVE_TO_EMPTY_CELL;
-
-public:
-    MovePosition() noexcept = default;
-
-    constexpr MovePosition(Vector2 position, MoveModifiers moveModifiers) noexcept : 
-        _position{position}, _moveModifiers{moveModifiers}
-    {
-    }
-
-    constexpr Vector2 GetPosition() const noexcept
-    {
-        return _position;
-    }
-
-    constexpr void SetPosition(Vector2 position) noexcept
-    {
-        _position = position;
-    }
-
-    constexpr void SetMoveModifiers(MoveModifiers moveModifiers) noexcept
-    {
-        _moveModifiers = moveModifiers;
-    }
-
-    constexpr bool HasModifiers(MoveModifiers requiredModifiers) const noexcept
-    {
-        return (_moveModifiers & requiredModifiers) == requiredModifiers;
-    }
-};
-
 class ChessPiece::Key final
 {
     friend ChessPiece;
@@ -130,7 +74,7 @@ constexpr std::size_t ChessPiece::GetCountOfFullPaths() const noexcept
     return _pathsForMoves.size();
 }
 
-constexpr std::span<const ChessPiece::MovePosition> ChessPiece::GetFullPathForMove(int pathForMoveIndex) const
+constexpr std::span<const Move::RelativePosition> ChessPiece::GetFullPathForMove(int pathForMoveIndex) const
 {
     if (pathForMoveIndex < 0 || pathForMoveIndex >= _pathsForMoves.size())
         return {};

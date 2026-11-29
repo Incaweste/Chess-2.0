@@ -4,7 +4,7 @@ void ChessPiece::SetIsCapturable(bool isCapturable)
 {
     if (isCapturable)
     {
-        _pieceColor = CAPTURABLE_PIECE_COLOR;
+        _pieceColor = &Color::CAPTURING;
         Blinkable::PushUpdatingBlinkable(this);
     }
     else
@@ -28,5 +28,5 @@ void ChessPiece::AddPiece(Line& line) const
 void ChessPiece::Update()
 {
     if (_isCapturable)
-        _pieceColor = GetIsShining() ? CAPTURABLE_PIECE_COLOR : _defaultPieceColor ;
+        _pieceColor = GetIsShining() ? &Color::CAPTURING : _defaultPieceColor ;
 }

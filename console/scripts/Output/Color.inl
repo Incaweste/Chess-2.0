@@ -19,5 +19,8 @@ public:
     static constexpr RGB WHITE{255, 255, 255};
     static constexpr RGB YELLOW{255, 255, 0};
 
+    static constexpr RGB SELECTION = YELLOW;
+    static constexpr RGB CAPTURING = RED;
+
     Color() = delete;
 };

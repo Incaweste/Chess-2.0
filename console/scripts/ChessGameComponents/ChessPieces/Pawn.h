@@ -1,5 +1,6 @@
 #pragma once
 
+#include "BaseChessboard.h"
 #include "ChessPiece.h"
 
 class Pawn : public ChessPiece
@@ -7,19 +8,41 @@ class Pawn : public ChessPiece
 private:
     int _teamFactor;
 public:
-    Pawn(const Key& constructorKey, bool isWhite) 
+    constexpr Pawn(const Key& constructorKey, bool isWhite) 
     : ChessPiece{constructorKey, L'P', isWhite, 3}, _teamFactor{isWhite ? -1 : 1}
     {
+    }
+
+    std::vector<Move::AbsolutePosition> GetSpecificAbsolutePositions(Move::LastMoveContext ctx) const noexcept override
+    {   
+        if (ctx.wasItFirstMove)
+        {
+            auto lastMovedPiece = ctx.lastMovedPiece.lock();
+            if (lastMovedPiece != nullptr && lastMovedPiece->GetIsWhite() != _isWhite)
+            {
+                Vector2 anotherPiecePosition = lastMovedPiece->GetPosition();
+                if (_position.row == anotherPiecePosition.row && abs(_position.col - anotherPiecePosition.col) == 1)
+                {
+                    Vector2 targetPosition{anotherPiecePosition.row + _teamFactor, anotherPiecePosition.col};
+                    if (ctx.cellsOfBoardOfMove[ctx.boardOfMove->CalculateCellIndex(targetPosition)].GetChessPiece() == nullptr)
+                        return {
+                            {targetPosition, anotherPiecePosition}
+                        };
+                }
+            }
+        }
+
+        return {};
     }
 
 protected:
     void InitializePathsForMoves() override
     {
-        _pathsForMoves[0] = {MovePosition{Vector2{_teamFactor, -1}, MoveModifiers::MOVE_WITH_CAPTURING}};
+        _pathsForMoves[0].emplace_back(Vector2{_teamFactor, -1}, Move::Modifiers::MOVE_WITH_CAPTURING);
         _pathsForMoves[1] = {
-            MovePosition{Vector2{_teamFactor, 0}, MoveModifiers::MOVE_TO_EMPTY_CELL}, 
-            MovePosition{Vector2{2 * _teamFactor, 0}, MoveModifiers::MOVE_TO_EMPTY_CELL | MoveModifiers::CAN_BE_FIRST_ONLY}
+            {Vector2{_teamFactor, 0}, Move::Modifiers::MOVE_TO_EMPTY_CELL}, 
+            {Vector2{2 * _teamFactor, 0}, Move::Modifiers::MOVE_TO_EMPTY_CELL | Move::Modifiers::CAN_BE_FIRST_ONLY}
         };
-        _pathsForMoves[2] = {MovePosition{Vector2{_teamFactor, 1}, MoveModifiers::MOVE_WITH_CAPTURING}};
+        _pathsForMoves[2].emplace_back(Vector2{_teamFactor, 1}, Move::Modifiers::MOVE_WITH_CAPTURING);
     }
 };
