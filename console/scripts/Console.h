@@ -119,13 +119,6 @@ private:
         std::size_t commonWidth = 0;
         std::size_t textBlocksCount = 0;
 
-<<<<<<< HEAD
-    static void ResetCaret();
-    static void MoveCaret(int shiftAlongX, int shiftAlongY);
-    static void RefreshConsole();
-    static bool IsThisFitInConsole(int rowCnt, int colCnt);
-};
-=======
         for (const TextBlock& textBlock : notEmptyTextBlocks)
         {
             height = std::max(height, textBlock.GetLinesCount());
@@ -135,7 +128,6 @@ private:
         std::wstring result;
         result.reserve(height * commonWidth + height - 1 + (textBlocksCount * height + 1) * resetColors.size()); //must be dynamic
         result.append(resetColors);
->>>>>>> origin/main
 
         auto firstIt = notEmptyTextBlocks.begin();
         for (std::size_t y = 0; y < height; ++y)

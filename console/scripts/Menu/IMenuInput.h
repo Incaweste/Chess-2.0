@@ -2,11 +2,11 @@
 
 #include <optional>
 
-#include "MenuAction.h"
+#include "GameState.h"
 
 class IMenuInput
 {
 public:
     virtual ~IMenuInput() = default;
-    virtual std::optional<MenuAction> HandleMenuSelect() = 0;
+    virtual std::optional<GameState> HandleMenuSelect(int virtualKeyCode) = 0;
 };

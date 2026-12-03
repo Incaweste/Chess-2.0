@@ -1,24 +1,8 @@
 #include "InfoWindowBase.h"
 
+#include <algorithm>
+
 InfoWindowBase::~InfoWindowBase() = default;
-
-InfoWindowBase::InfoWindowBase(bool isActive)
-    : _isActive{isActive} {}
-
-void InfoWindowBase::NowActive()
-{
-    _isActive = true;
-}
-
-int InfoWindowBase::GetRequiredWidth() const
-{
-	return _shiftAlongX + _totalWidth + VIEWPORT_PADDING;
-}
-
-int InfoWindowBase::GetRequiredHeight() const
-{
-	return _shiftAlongY + _totalHeight + VIEWPORT_PADDING;
-}
 
 void InfoWindowBase::SetShift(int shiftAlongX, int shiftAlongY)
 {
@@ -26,42 +10,73 @@ void InfoWindowBase::SetShift(int shiftAlongX, int shiftAlongY)
     _shiftAlongY = shiftAlongY;
 }
 
-void InfoWindowBase::PrintFrame() const
+Vector2 InfoWindowBase::GetSizeInChars() const noexcept
 {
-    Console::MoveCaret(_shiftAlongX, _shiftAlongY);
+    return Vector2{_shiftAlongY - 1 + _totalHeight + 2, _shiftAlongX - 1 + _totalWidth + 2};
+}
 
-    std::wcout << FrameParts::TOP_LEFT_CORNER
-        << std::wstring(_totalWidth, FrameParts::HORIZONTAL_BORDER)
-        << FrameParts::TOP_RIGHT_CORNER;
+bool InfoWindowBase::IsBoundary(std::size_t innerRowIndex) const
+{
+    return std::find(
+        _boundaryIndices.begin(),
+        _boundaryIndices.end(),
+        static_cast<int>(innerRowIndex)
+    ) != _boundaryIndices.end();
+}
 
-    for (int i = 0; i < _totalHeight; ++i)
+TextBlock InfoWindowBase::BuildTextBlock(const RGB* outsideTextColor, const RGB* outsideBGColor) const
+{
+    const std::size_t innerWidth = static_cast<std::size_t>(_totalWidth);
+    const std::size_t innerHeight = static_cast<std::size_t>(_totalHeight);
+    const std::size_t frameWidth = innerWidth + 2;
+    const std::size_t topPadding = static_cast<std::size_t>(_shiftAlongY - 1);
+    const std::size_t leftGap = static_cast<std::size_t>(_shiftAlongX - 1);
+
+    const TextBlock content = BuildContent(outsideTextColor, outsideBGColor);
+
+    TextBlock window(topPadding + innerHeight + 2, frameWidth, outsideTextColor, outsideBGColor, true, leftGap);
+
+    auto addHorizontalLine = [innerWidth](Line& line, wchar_t left, wchar_t right)
     {
-        Console::MoveCaret(_shiftAlongX, _shiftAlongY + 1 + i);
+        line += left;
+        line.AddChars(innerWidth, FrameParts::HORIZONTAL_BORDER);
+        line += right;
+    };
 
-        bool hasBoundary = std::find(
-            _boundaryIndices.begin(),
-            _boundaryIndices.end(),
-            i
-        ) != _boundaryIndices.end();
+    for (std::size_t i = 0; i < topPadding; ++i)
+        window[i].AddChars(frameWidth);
 
-        if (hasBoundary)
+    addHorizontalLine(window[topPadding], FrameParts::TOP_LEFT_CORNER, FrameParts::TOP_RIGHT_CORNER);
+
+    for (std::size_t i = 0; i < innerHeight; ++i)
+    {
+        Line& line = window[topPadding + 1 + i];
+
+        if (IsBoundary(i))
         {
-            std::wcout << FrameParts::BOUNDARY_LEFT;
-            std::wcout << std::wstring(_totalWidth, FrameParts::HORIZONTAL_BORDER);
-            std::wcout << FrameParts::BOUNDARY_RIGHT;
+            addHorizontalLine(line, FrameParts::BOUNDARY_LEFT, FrameParts::BOUNDARY_RIGHT);
+            continue;
         }
-        else 
+
+        line += FrameParts::VERTICAL_BORDER;
+        if (i < content.GetLinesCount())
         {
-            std::wcout << FrameParts::VERTICAL_BORDER;
-            Console::MoveCaret(_shiftAlongX+_totalWidth+1, _shiftAlongY + 1 + i);
-            std::wcout << FrameParts::VERTICAL_BORDER;
+            line += content[i];
+
+            const std::size_t contentWidth = content[i].GetWidth();
+            if (contentWidth < innerWidth)
+                line.AddChars(innerWidth - contentWidth);
         }
+        else
+            line.AddChars(innerWidth);
+        line += FrameParts::VERTICAL_BORDER;
     }
 
-    Console::MoveCaret(_shiftAlongX, _shiftAlongY + _totalHeight + 1);
+    addHorizontalLine(
+        window[topPadding + innerHeight + 1],
+        FrameParts::BOTTOM_LEFT_CORNER,
+        FrameParts::BOTTOM_RIGHT_CORNER
+    );
 
-    std::wcout << FrameParts::BOTTOM_LEFT_CORNER
-        << std::wstring(_totalWidth, FrameParts::HORIZONTAL_BORDER)
-        << FrameParts::BOTTOM_RIGHT_CORNER
-        << std::flush;
+    return window;
 }

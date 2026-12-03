@@ -1,43 +1,39 @@
 #pragma once
 
-#include <iostream>
+#include <cstddef>
 #include <vector>
-#include <algorithm>
-#include <optional>
-#include <conio.h>
 
-#include "IUpdatable.h"
-#include "Console.h"
-#include "MenuAction.h"
+#include "ITextBlockManager.h"
+#include "TextBlock.h"
+#include "Vector2.h"
 
-class InfoWindowBase : public IUpdatable
+class InfoWindowBase : public ITextBlockManager
 {
 protected:
-    int _totalWidth;
-    int _totalHeight;
+    using RGB = TextBlock::RGB;
+    using Line = TextBlock::Line;
+
+protected:
+    int _totalWidth = 0;
+    int _totalHeight = 0;
 
     int _shiftAlongX = 1;
     int _shiftAlongY = 1;
 
     std::vector<int> _boundaryIndices;
 
-    bool _isActive;
-
-    static inline constexpr int VIEWPORT_PADDING = 4;
-
 public:
-    explicit InfoWindowBase(bool isActive = true);
-    virtual ~InfoWindowBase();
+    InfoWindowBase() = default;
+    ~InfoWindowBase() override;
 
-    int GetRequiredWidth() const;
-    int GetRequiredHeight() const;
-
-    virtual void PrintContent() const = 0;
-
-    void PrintFrame() const;
     void SetShift(int shiftAlongX, int shiftAlongY);
 
-    void NowActive(); //?
+    Vector2 GetSizeInChars() const noexcept override;
+
+    TextBlock BuildTextBlock(const RGB* outsideTextColor, const RGB* outsideBGColor) const override;
+
+protected:
+    virtual TextBlock BuildContent(const RGB* outsideTextColor, const RGB* outsideBGColor) const = 0;
 
 private:
     struct FrameParts final
@@ -52,8 +48,9 @@ private:
         static inline constexpr wchar_t TOP_RIGHT_CORNER = L'\u2513';
         static inline constexpr wchar_t BOTTOM_LEFT_CORNER = L'\u2517';
         static inline constexpr wchar_t BOTTOM_RIGHT_CORNER = L'\u251B';
-    
-        virtual ~FrameParts() = 0;
+
+        FrameParts() = delete;
     };
 
+    bool IsBoundary(std::size_t innerRowIndex) const;
 };

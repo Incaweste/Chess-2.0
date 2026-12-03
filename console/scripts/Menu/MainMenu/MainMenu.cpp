@@ -1,13 +1,17 @@
+#include <windows.h>
+#undef RGB
+
 #include "MainMenu.h"
 
 MainMenu::MainMenu() : InfoWindowBase()
 {
     _items = {
-        { L"Start game", MenuAction::StartGame },
+        { L"Start game", GameState::PIECE_SELECTION },
+        { L"Restart game", GameState::RESTART_GAME },
         //{ L"Inventory", MenuAction::Inventory },
         //{ L"Shop", MenuAction::Shop },
         //{ L"Controls", MenuAction::Controls },
-        { L"Exit", MenuAction::Exit },
+        { L"Exit", GameState::OFF },
     };
 
     _title = L"Chess 2.0";
@@ -16,15 +20,6 @@ MainMenu::MainMenu() : InfoWindowBase()
     _totalHeight = _items.size() + _UP_BOTTOM_INDENTS;
 
     _boundaryIndices = {1};
-}
-
-void MainMenu::Update()
-{
-    if (_isActive) 
-    {
-        PrintFrame();
-        PrintContent();
-    }
 }
 
 int MainMenu::GetMaxWidth() const
@@ -42,59 +37,47 @@ int MainMenu::GetMaxWidth() const
     return maxLength;
 }
 
-void MainMenu::PrintContent() const
+TextBlock MainMenu::BuildContent(const RGB* outsideTextColor, const RGB* outsideBGColor) const
 {
-    const int titleX = _shiftAlongX + 1
-        + (_totalWidth - _title.length()) / 2;
+    TextBlock content(_totalHeight, _totalWidth, outsideTextColor, outsideBGColor, true);
 
-    Console::MoveCaret(titleX, _shiftAlongY + 1);
-    std::wcout << _title;
+    content[_TITLE_ROW].AddChars((_totalWidth - _title.length()) / 2);
+    content[_TITLE_ROW] += _title;
 
-    const int itemX = _shiftAlongX + 2;
-
-    for (int i = 0; i < _items.size(); ++i)
+    for (std::size_t i = 0; i < _items.size(); ++i)
     {
-        Console::MoveCaret(itemX, _shiftAlongY + 3 + i);
-        std::wcout << (i == _selectedIndex ? L'>' : L' ') << _items[i].text;
+        Line& line = content[_FIRST_ITEM_ROW + i];
+        line += L' ';
+        line += (i == _selectedIndex ? L'>' : L' ');
+        line += _items[i].text;
     }
 
-    std::wcout << std::flush;
+    return content;
 }
 
-std::optional<MenuAction> MainMenu::HandleMenuSelect()
+std::optional<GameState> MainMenu::HandleMenuSelect(int virtualKeyCode)
 {
-    if (_kbhit())
+    if (virtualKeyCode == VK_UP)
     {
-        int key = _getch();
-
-        if (key == Keys::SPECIAL_1 || 
-            key == Keys::SPECIAL_2)
-        {
-            key = _getch();
-
-            if (key == Keys::ARROW_UP)
-            {
-                if (_selectedIndex > 0)
-                    --_selectedIndex;
-            }
-            if (key == Keys::ARROW_DOWN)
-            {
-                if (_selectedIndex < (_items.size()-1))
-                    ++_selectedIndex;
-            }
-        }
-        else if (key == Keys::ENTER)
-        {
-            return SelectItem();
-        }
+        if (_selectedIndex > 0)
+            --_selectedIndex;
+    }
+    else if (virtualKeyCode == VK_DOWN)
+    {
+        if (_selectedIndex < (_items.size()-1))
+            ++_selectedIndex;
+    }
+    else if (virtualKeyCode == VK_RETURN)
+    {
+        return SelectItem();
     }
     return std::nullopt;
 }
 
-std::optional<MenuAction> MainMenu::SelectItem() const
+std::optional<GameState> MainMenu::SelectItem() const
 {
-    if (_selectedIndex >= 0 && _selectedIndex < _items.size())
-        return _items[_selectedIndex].action;
+    if (_selectedIndex < _items.size())
+        return _items[_selectedIndex].nextState;
 
     return std::nullopt;
 }

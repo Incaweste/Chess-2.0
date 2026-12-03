@@ -3,7 +3,7 @@
 #include "ITextBlockBuilder.h"
 #include "Vector2.h"
 
-class ITextBlockManager : ITextBlockBuilder
+class ITextBlockManager : public ITextBlockBuilder
 {
 public:
     virtual ~ITextBlockManager() noexcept = default;
