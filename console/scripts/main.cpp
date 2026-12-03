@@ -14,6 +14,7 @@ int main()
     HideCursor();
 
     GameManagement& gameManagement = GameManagement::GetGameManagement();
+    gameManagement.StartGame();
     gameManagement.Update();
 
     ShowCursor();
