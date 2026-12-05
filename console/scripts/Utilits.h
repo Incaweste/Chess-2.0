@@ -60,16 +60,22 @@ namespace Utilits
         {
             Vector2 position = std::invoke(positionOf, candidates[i]);
 
-            if (!isVertical && position.row != current.row)
+            if (!isVertical && position.row != current.row) //is needed to update
                 continue;
 
-            int axisDelta = isVertical ? position.row - current.row : position.col - current.col;
-
-            if (axisDelta == 0)
+            Vector2 delta = position - current;
+            if (delta == Vector2::ZERO)
                 continue;
 
-            bool wrap = (axisDelta < 0) != isTowardLower;
-            Vector2 anchor = wrap ? wrapAnchor : current;
+            int axisDelta = isVertical ? delta.row : delta.col;
+            int wrap;
+
+            if (axisDelta != 0)
+                wrap = (axisDelta < 0) != isTowardLower;
+            else
+                wrap = 2;
+
+            Vector2 anchor = wrap == 1 ? wrapAnchor : current;
             int deltaRow = position.row - anchor.row;
             int deltaCol = position.col - anchor.col;
 

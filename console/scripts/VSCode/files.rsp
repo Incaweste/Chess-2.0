@@ -23,6 +23,8 @@
 "D:/PersonalFiles/GameProjects/GamesInDevolopment/Chess 2.0/chess-2.0/console/scripts/ChessGameComponents/Cells/BoardCells/BaseBoardCell.cpp"
 "D:/PersonalFiles/GameProjects/GamesInDevolopment/Chess 2.0/chess-2.0/console/scripts/ChessGameComponents/Chessboards/BaseChessboard.cpp"
 "D:/PersonalFiles/GameProjects/GamesInDevolopment/Chess 2.0/chess-2.0/console/scripts/ChessGameComponents/ChessPieces/ChessPiece.cpp"
+"D:/PersonalFiles/GameProjects/GamesInDevolopment/Chess 2.0/chess-2.0/console/scripts/ChessGameComponents/ChessPieces/King.cpp"
+"D:/PersonalFiles/GameProjects/GamesInDevolopment/Chess 2.0/chess-2.0/console/scripts/ChessGameComponents/Move.cpp"
 "D:/PersonalFiles/GameProjects/GamesInDevolopment/Chess 2.0/chess-2.0/console/scripts/ChessGameComponents/Player.cpp"
 "D:/PersonalFiles/GameProjects/GamesInDevolopment/Chess 2.0/chess-2.0/console/scripts/main.cpp"
 "D:/PersonalFiles/GameProjects/GamesInDevolopment/Chess 2.0/chess-2.0/console/scripts/Output/TextBlock.cpp"

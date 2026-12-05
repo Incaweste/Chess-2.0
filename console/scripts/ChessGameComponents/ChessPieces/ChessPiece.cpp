@@ -2,6 +2,9 @@
 
 void ChessPiece::SetIsCapturable(bool isCapturable)
 {
+    if (_isCapturable == isCapturable)
+        return;
+
     if (isCapturable)
     {
         _pieceColor = &Color::CAPTURING;
@@ -28,5 +31,5 @@ void ChessPiece::AddPiece(Line& line) const
 void ChessPiece::Update()
 {
     if (_isCapturable)
-        _pieceColor = GetIsShining() ? &Color::CAPTURING : _defaultPieceColor ;
+        _pieceColor = GetIsShining() ? &Color::CAPTURING : _defaultPieceColor;
 }

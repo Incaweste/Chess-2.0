@@ -41,8 +41,12 @@ void Player::SetDefaultChessPiecesSetup()
     _chessPieces[0] = ChessPiece::InitializeSharedChessPiece<Rook>(IS_ON_WHITE_TEAM);
     _chessPieces[1] = ChessPiece::InitializeSharedChessPiece<Knight>(IS_ON_WHITE_TEAM);
     _chessPieces[2] = ChessPiece::InitializeSharedChessPiece<Bishop>(IS_ON_WHITE_TEAM);
-    _chessPieces[3] = ChessPiece::InitializeSharedChessPiece<Queen>(IS_ON_WHITE_TEAM);
-    _chessPieces[4] = ChessPiece::InitializeSharedChessPiece<King>(IS_ON_WHITE_TEAM);
+    _chessPieces[4 - IS_ON_WHITE_TEAM] = ChessPiece::InitializeSharedChessPiece<Queen>(IS_ON_WHITE_TEAM);
+
+    auto king = ChessPiece::InitializeSharedChessPiece<King>(IS_ON_WHITE_TEAM);
+     _kings.push_back(king);
+    _chessPieces[3 + IS_ON_WHITE_TEAM] = std::move(king);
+
     _chessPieces[5] = ChessPiece::InitializeSharedChessPiece<Bishop>(IS_ON_WHITE_TEAM);
     _chessPieces[6] = ChessPiece::InitializeSharedChessPiece<Knight>(IS_ON_WHITE_TEAM);
     _chessPieces[7] = ChessPiece::InitializeSharedChessPiece<Rook>(IS_ON_WHITE_TEAM);
@@ -62,3 +66,4 @@ void Player::SetDefaultChessPiecesSetup()
         _chessboard->SetPieceOnCell(_chessPieces[i], piecePosition, false);
     }
 }
+

@@ -1,6 +1,5 @@
 #pragma once
 
-#include <iostream>
 #include <windows.h>
 #undef RGB
 
@@ -19,7 +18,8 @@ public:
         OFF,
         MAIN_MENU,
         PIECE_SELECTION,
-        PATH_SELECTION
+        PATH_SELECTION,
+        GAME_OVER
     };
 private:
     GameState _currentGameState = GameState::PIECE_SELECTION;
@@ -46,6 +46,7 @@ public:
 private:
     GameManagement() noexcept = default;
     ~GameManagement() noexcept = default;
-    
+
+    void FinishMove();
     void ProcessKeyboardInput(std::span<const KEY_EVENT_RECORD> keyboardEvents);
 };

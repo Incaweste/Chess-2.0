@@ -1,7 +1,6 @@
 #pragma once
 
 #include <concepts>
-#include <functional>
 #include <memory>
 #include <optional>
 #include <ranges>
@@ -16,9 +15,15 @@
 class ChessPiece : public Blinkable
 {
 public:
+    enum SpecificPositionsQuery
+    {
+        MOVE,
+        ATTACK
+    };
+protected:
     class Key;
 
-private:
+protected:
     using RGB = TextBlock::RGB;
     using Color = TextBlock::Color;
     using Line = TextBlock::Line;
@@ -31,11 +36,10 @@ protected:
     std::vector<std::vector<Move::RelativePosition>> _pathsForMoves;
     bool _hadFirstMove = false;
     bool _isCapturable = false;
-    bool _shouldBeErased = false;
 
 private:
     const RGB* _defaultPieceColor;
-    bool _isAlive = true;
+    bool _shouldBeErased = false;
 
 public:
     constexpr ChessPiece(const Key& constructorKey, wchar_t type, bool isWhite, std::size_t pathsForMovesCount);
@@ -53,20 +57,26 @@ public:
     constexpr bool GetHadFirstMove() const noexcept;
     constexpr bool GetShouldItBeErased() const noexcept;
     constexpr std::size_t GetCountOfFullPaths() const noexcept;
-    constexpr std::span<const Move::RelativePosition> GetFullPathForMove(int pathForMoveIndex) const;
+    constexpr std::span<const Move::RelativePosition> GetFullPathForMove(std::size_t pathForMoveIndex) const noexcept;
     constexpr void SetPosition(Vector2 position, bool isPlayerMove) noexcept;
     constexpr void SetErasureMark() noexcept;
 
-    virtual std::vector<Move::AbsolutePosition> GetSpecificAbsolutePositions(Move::LastMoveContext ctx) const noexcept 
+    virtual std::vector<Move::AbsolutePosition> GetSpecificAbsolutePositions(const Move::MoveContext& ctx, SpecificPositionsQuery query) const 
     {
         return {};
     }
 
     void SetIsCapturable(bool isCapturable);
+
+    virtual void CompleteSpecificMove(Move::AbsolutePosition move, const Move::MoveContext& ctx)
+    {
+    }
+
     void AddPiece(Line& line) const;
 
     void Update() override;
 protected:
+    constexpr const RGB* GetDefaultPieceColor() const noexcept;
     virtual void InitializePathsForMoves() = 0;
 };
 

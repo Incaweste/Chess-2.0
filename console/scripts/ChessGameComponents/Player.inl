@@ -3,6 +3,30 @@ inline Player::Player(bool isOnWhiteTeam, std::shared_ptr<BaseChessboard> chessb
     SetDefaultChessPiecesSetup();
 }
 
+constexpr bool Player::GetIsAtLeastOneKingGotStucked() const noexcept
+{
+    auto foundIt = std::find_if(_kings.begin(), _kings.end(), [](const auto& el){
+        return el->GetIsCheckmated() || el->GetIsStalemated();
+    });
+
+    return foundIt != _kings.end();
+}
+
+inline bool Player::StartMove()
+{
+    return _chessboard->CalculateAllowedMoves(_kings);
+}
+
+inline void Player::CancelMove()
+{
+    _chessboard->ClearAllowedMoves();
+}
+
+inline bool Player::FinishMove(const Player* enemy)
+{
+    return _chessboard->ConfirmBothSelectedCells(enemy->_kings);
+}
+
 inline void Player::ActivateSelection()
 {
     if (_chessPieces.size() == 0)

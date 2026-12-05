@@ -74,7 +74,7 @@ constexpr std::size_t ChessPiece::GetCountOfFullPaths() const noexcept
     return _pathsForMoves.size();
 }
 
-constexpr std::span<const Move::RelativePosition> ChessPiece::GetFullPathForMove(int pathForMoveIndex) const
+constexpr std::span<const Move::RelativePosition> ChessPiece::GetFullPathForMove(std::size_t pathForMoveIndex) const noexcept
 {
     if (pathForMoveIndex < 0 || pathForMoveIndex >= _pathsForMoves.size())
         return {};
@@ -92,4 +92,9 @@ constexpr void ChessPiece::SetPosition(Vector2 position, bool isPlayerMove) noex
 constexpr void ChessPiece::SetErasureMark() noexcept
 {
     _shouldBeErased = true;
+}
+
+constexpr const TextBlock::RGB* ChessPiece::GetDefaultPieceColor() const noexcept
+{
+    return _defaultPieceColor;
 }

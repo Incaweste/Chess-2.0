@@ -1,5 +1,7 @@
 #pragma once
 
+#include <memory>
+#include <optional>
 #include <span>
 
 #include "Vector2.h"
@@ -76,16 +78,23 @@ namespace Move
 
     struct AbsolutePosition
     {
-    public:
         Vector2 destination = {0, 0};
         std::optional<Vector2> capturablePiecePosition = std::nullopt;
+
+        bool doesMustBeProceedWithPiece = false;
     };
     
-    struct LastMoveContext
+    struct MoveContext
     {
         BaseChessboard* boardOfMove{};
         std::span<const BaseBoardCell> cellsOfBoardOfMove{};
-        std::weak_ptr<ChessPiece> lastMovedPiece{};
+        std::weak_ptr<const ChessPiece> movedPiece{};
+        Vector2 from{};
+        AbsolutePosition to{};
         bool wasItFirstMove = false;
+        
+        bool isTrialMove = false;
     };
+
+    std::shared_ptr<const ChessPiece> GetPieceInNextMove(const MoveContext& trialMove, Vector2 piecePosition) noexcept;
 }

@@ -13,18 +13,18 @@ public:
     {
     }
 
-    std::vector<Move::AbsolutePosition> GetSpecificAbsolutePositions(Move::LastMoveContext ctx) const noexcept override
+    std::vector<Move::AbsolutePosition> GetSpecificAbsolutePositions(const Move::MoveContext& ctx, SpecificPositionsQuery query) const override
     {   
-        if (ctx.wasItFirstMove)
+        if (ctx.wasItFirstMove && abs(ctx.from.row - ctx.to.destination.row) == 2)
         {
-            auto lastMovedPiece = ctx.lastMovedPiece.lock();
-            if (lastMovedPiece != nullptr && lastMovedPiece->GetIsWhite() != _isWhite)
+            auto movedPiece = ctx.movedPiece.lock();
+            if (movedPiece != nullptr && movedPiece->GetIsWhite() != _isWhite)
             {
-                Vector2 anotherPiecePosition = lastMovedPiece->GetPosition();
+                Vector2 anotherPiecePosition = ctx.isTrialMove ? ctx.to.destination : ctx.from;
                 if (_position.row == anotherPiecePosition.row && abs(_position.col - anotherPiecePosition.col) == 1)
                 {
                     Vector2 targetPosition{anotherPiecePosition.row + _teamFactor, anotherPiecePosition.col};
-                    if (ctx.cellsOfBoardOfMove[ctx.boardOfMove->CalculateCellIndex(targetPosition)].GetChessPiece() == nullptr)
+                    if(ctx.isTrialMove && Move::GetPieceInNextMove(ctx, targetPosition) == nullptr)
                         return {
                             {targetPosition, anotherPiecePosition}
                         };

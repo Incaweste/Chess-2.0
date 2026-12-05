@@ -48,6 +48,25 @@ void GameManagement::Update()
 	}
 }
 
+void GameManagement::FinishMove()
+{
+	if (_activePlayer->FinishMove(_inactivePlayer.get()))
+	{
+		_inactivePlayer->EraseNecessaryPieces();
+		_activePlayer->DeactivateSelection();
+		
+		if (_inactivePlayer->GetIsAtLeastOneKingGotStucked())
+			_currentGameState = GameState::GAME_OVER;
+		else
+		{
+			_activePlayer.swap(_inactivePlayer);
+			_activePlayer->ActivateSelection();
+			_chessboard->SetIsInverted(!_activePlayer->IS_ON_WHITE_TEAM);
+			_currentGameState = GameState::PIECE_SELECTION;
+		}
+	}
+}
+
 void GameManagement::ProcessKeyboardInput(std::span<const KEY_EVENT_RECORD> keyboardEvents)
 {
 
@@ -69,28 +88,18 @@ void GameManagement::ProcessKeyboardInput(std::span<const KEY_EVENT_RECORD> keyb
 
 					if (_currentGameState == GameState::PIECE_SELECTION)
 					{
-						if (_chessboard->CalculateAllowedMoves())
+						if (_activePlayer->StartMove())
 							_currentGameState = GameState::PATH_SELECTION;
 					}
 					else if (_currentGameState == GameState::PATH_SELECTION)
-					{
-						if (_chessboard->ConfirmBothSelectedCells())
-						{
-							_inactivePlayer->EraseNecessaryPieces();
-							_activePlayer->DeactivateSelection();
-							_activePlayer.swap(_inactivePlayer);
-							_activePlayer->ActivateSelection();
-							_chessboard->SetIsInverted(!_activePlayer->IS_ON_WHITE_TEAM);
-							_currentGameState = GameState::PIECE_SELECTION;
-						}
-					}
+						FinishMove();
 				}
 				else if (event.wVirtualKeyCode == VK_ESCAPE)
 				{
 					if (_currentGameState == GameState::PATH_SELECTION)
 					{
 						_currentGameState = GameState::PIECE_SELECTION;
-						_chessboard->ClearAllowedMoves();
+						_activePlayer->CancelMove();
 					}
 					else
 						_currentGameState = GameState::OFF;

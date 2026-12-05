@@ -45,8 +45,21 @@ inline void BaseChessboard::SetPieceOnCell(const std::shared_ptr<ChessPiece>& ch
 	if (chessPiece != nullptr && position.row < CHESSBOARD_SIZE && position.col < CHESSBOARD_SIZE)
 	{
 		chessPiece->SetPosition(position, isPlayerMove);
-		_cells[position.row * CHESSBOARD_SIZE + position.col].SetPieceOnCell(chessPiece);
+		_cells[CalculateCellIndex(position)].SetPieceOnCell(chessPiece);
 	}
+}
+
+inline void BaseChessboard::MovePieceOnAnotherCell(std::size_t fromCellIndex, Vector2 to, bool isPlayerMove)
+{
+	auto& source = _cells[fromCellIndex];
+	auto piece = source.GetChessPiece();
+	source.RemovePieceFromCell();
+	SetPieceOnCell(piece, to, isPlayerMove);
+}
+
+inline void BaseChessboard::MovePieceOnAnotherCell(Vector2 from, Vector2 to, bool isPlayerMove)
+{
+	MovePieceOnAnotherCell(CalculateCellIndex(from), to, isPlayerMove);
 }
 
 constexpr void BaseChessboard::BuildChessboard()
