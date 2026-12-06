@@ -38,16 +38,16 @@ protected:
 private:
     struct FrameParts final
     {
-        static inline constexpr wchar_t HORIZONTAL_BORDER = L'\u2501';
-        static inline constexpr wchar_t VERTICAL_BORDER = L'\u2503';
-        static inline constexpr wchar_t BOUNDARY_LEFT = L'\u2523';
-        static inline constexpr wchar_t BOUNDARY_RIGHT = L'\u252B';
-        static inline constexpr wchar_t BOUNDARY_TOP = L'\u2533';
-        static inline constexpr wchar_t BOUNDARY_BOTTOM = L'\u253B';
-        static inline constexpr wchar_t TOP_LEFT_CORNER = L'\u250F';
-        static inline constexpr wchar_t TOP_RIGHT_CORNER = L'\u2513';
-        static inline constexpr wchar_t BOTTOM_LEFT_CORNER = L'\u2517';
-        static inline constexpr wchar_t BOTTOM_RIGHT_CORNER = L'\u251B';
+        static constexpr wchar_t HORIZONTAL_BORDER = L'\u2501';
+        static constexpr wchar_t VERTICAL_BORDER = L'\u2503';
+        static constexpr wchar_t BOUNDARY_LEFT = L'\u2523';
+        static constexpr wchar_t BOUNDARY_RIGHT = L'\u252B';
+        static constexpr wchar_t BOUNDARY_TOP = L'\u2533';
+        static constexpr wchar_t BOUNDARY_BOTTOM = L'\u253B';
+        static constexpr wchar_t TOP_LEFT_CORNER = L'\u250F';
+        static constexpr wchar_t TOP_RIGHT_CORNER = L'\u2513';
+        static constexpr wchar_t BOTTOM_LEFT_CORNER = L'\u2517';
+        static constexpr wchar_t BOTTOM_RIGHT_CORNER = L'\u251B';
 
         FrameParts() = delete;
     };

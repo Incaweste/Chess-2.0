@@ -2,21 +2,18 @@
 #include <stdexcept>
 
 #include "GameManagement.h"
-#include "ConsoleSetup.h"
-#include "Cursor.h"
+#include "Console.h"
 
 int main()
 {
-    ConsoleSetup consoleSetup;
-    if (!consoleSetup.Enable())
+    if (!Console::Enable())
     {
         throw std::runtime_error("Failed to enable console Unicode and ANSI support.");
     }
-    HideCursor();
+    Console::HideCursor();
 
     GameManagement& gameManagement = GameManagement::GetGameManagement();
     gameManagement.Update();
 
-    ShowCursor();
     return 0;
 }

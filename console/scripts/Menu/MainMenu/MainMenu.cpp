@@ -3,7 +3,7 @@
 
 #include "MainMenu.h"
 
-MainMenu::MainMenu() : InfoWindowBase()
+MainMenu::MainMenu()
 {
     _items = {
         { L"Start game", GameState::PIECE_SELECTION },
