@@ -1,17 +1,19 @@
 //DON'T EDIT
-#include <io.h>
-#include <fcntl.h>
 #include <stdexcept>
 
 #include "GameManagement.h"
+#include "Console.h"
 
 int main()
 {
-	if (_setmode(_fileno(stdout), _O_U16TEXT) == -1)
-        throw std::runtime_error("_O_U16TEXT mode didn't set.");
+    if (!Console::Enable())
+    {
+        throw std::runtime_error("Failed to enable console Unicode and ANSI support.");
+    }
+    Console::HideCursor();
 
     GameManagement& gameManagement = GameManagement::GetGameManagement();
-    gameManagement.StartGame();
     gameManagement.Update();
+
     return 0;
 }
