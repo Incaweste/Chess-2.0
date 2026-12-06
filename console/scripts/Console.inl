@@ -2,8 +2,8 @@ std::wstring Console::GetInOneLine(std::ranges::forward_range auto&& notEmptyTex
 {
     static TextBlock::Line resetLine = [](){
         TextBlock::Line rl;
-        rl.ResetActiveColor(TextBlock::Line::ColorTarget::TEXT);
-        rl.ResetActiveColor(TextBlock::Line::ColorTarget::BACKGROUND);
+        rl.ResetActiveColor(TextBlock::ColorTarget::TEXT);
+        rl.ResetActiveColor(TextBlock::ColorTarget::BACKGROUND);
         return rl;
     }();
     static std::wstring_view resetColors = resetLine;
