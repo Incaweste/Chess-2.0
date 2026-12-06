@@ -85,7 +85,7 @@ void GameManagement::ProcessKeyboardInput(std::span<const KEY_EVENT_RECORD> keyb
 				if (const auto nextState = _mainMenu->HandleMenuSelect(event.wVirtualKeyCode))
 				{
 					if (*nextState == GameState::PIECE_SELECTION && _chessboard == nullptr ||
-						*nextState == GameState::RESTART_GAME && _chessboard != nullptr)
+						*nextState == GameState::RESTART_GAME)
 						StartGame();
 					else
 						SetActiveScreen(*nextState);
