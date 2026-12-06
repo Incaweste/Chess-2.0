@@ -13,20 +13,38 @@ void GameManagement::StartGame()
 	_inactivePlayer = std::make_unique<Player>(false, _chessboard);
 
 	_activePlayer->ActivateSelection();
+
+	SetActiveScreen(GameState::PIECE_SELECTION);
+}
+
+void GameManagement::SetActiveScreen(GameState newState)
+{
+	_currentGameState = newState;
+
+	_activeBlocks.clear();
+	if (newState == GameState::MAIN_MENU)
+		_activeBlocks.push_back(_mainMenu);
+	else if (_chessboard != nullptr && 
+		(newState == GameState::PIECE_SELECTION || newState == GameState::PATH_SELECTION))
+		_activeBlocks.push_back(_chessboard);
+
+	Console::RefreshConsole();
 }
 
 Vector2 GameManagement::GetSizeOfActiveBlocks() const noexcept
 {
 	Vector2 sizeOfActiveBlocks{0, 0};
-	sizeOfActiveBlocks += _chessboard->GetSizeInChars();
+	for (const auto& block : _activeBlocks)
+		sizeOfActiveBlocks += block->GetSizeInChars();
 	return sizeOfActiveBlocks;
 }
 
 std::vector<TextBlock> GameManagement::GetActiveBlocks() const
 {
 	std::vector<TextBlock> textBlocks;
-	textBlocks.reserve(1);
-	textBlocks.emplace_back(_chessboard->BuildTextBlock({}, {}));
+	textBlocks.reserve(_activeBlocks.size());
+	for (const auto& block : _activeBlocks)
+		textBlocks.emplace_back(block->BuildTextBlock({}, {}));
 	return textBlocks;
 }
 
@@ -81,6 +99,17 @@ void GameManagement::ProcessKeyboardInput(std::span<const KEY_EVENT_RECORD> keyb
 				if (event.wVirtualKeyCode == VK_F5)
 					Console::RefreshConsole();
 			}
+			else if (_currentGameState == GameState::MAIN_MENU)
+			{
+				if (const auto nextState = _mainMenu->HandleMenuSelect(event.wVirtualKeyCode))
+				{
+					if (*nextState == GameState::PIECE_SELECTION && _chessboard == nullptr ||
+						*nextState == GameState::RESTART_GAME)
+						StartGame();
+					else
+						SetActiveScreen(*nextState);
+				}
+			}
 			else
 			{
 				if (event.wVirtualKeyCode == VK_RETURN)
@@ -102,7 +131,7 @@ void GameManagement::ProcessKeyboardInput(std::span<const KEY_EVENT_RECORD> keyb
 						_activePlayer->CancelMove();
 					}
 					else
-						_currentGameState = GameState::OFF;
+						SetActiveScreen(GameState::MAIN_MENU);
 				}
 				else if (VK_LEFT <= event.wVirtualKeyCode && event.wVirtualKeyCode <= VK_DOWN)
 				{

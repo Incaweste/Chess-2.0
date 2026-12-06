@@ -129,7 +129,20 @@ public:
 
     constexpr std::size_t GetWidth() const noexcept
     {
-        return _line.size();
+        const std::size_t size = _line.size();
+        std::size_t width = 0;
+        for (std::size_t i = 0; i < size; ++i)
+        {
+            if (_line[i] == L'\x1b' && i + 1 < size && _line[i + 1] == L'[')
+            {
+                i += 2;
+                while (i < size && !(_line[i] >= L'@' && _line[i] <= L'~'))
+                    ++i;
+            }
+            else
+                ++width;
+        }
+        return width;
     }
 
     constexpr const RGB* GetActiveColor(ColorTarget target) const noexcept
