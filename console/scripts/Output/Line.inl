@@ -3,7 +3,6 @@
 class TextBlock::Line
 {
 private:
-    using ColorTarget = TextBlock::ColorTarget; 
     struct ColorHandler final
     {
     private:

@@ -1,6 +1,5 @@
 #pragma once
 
-#include <iostream>
 #include <windows.h>
 #undef RGB
 
@@ -20,9 +19,9 @@ private:
     GameState _currentGameState = GameState::MAIN_MENU;
 
     std::shared_ptr<MainMenu> _mainMenu = std::make_shared<MainMenu>();
-    std::shared_ptr<BaseChessboard> _chessboard;
     std::vector<std::shared_ptr<ITextBlockManager>> _activeBlocks{_mainMenu};
 
+    std::shared_ptr<BaseChessboard> _chessboard;    
     std::unique_ptr<Player> _activePlayer;
     std::unique_ptr<Player> _inactivePlayer;
 public:
@@ -45,5 +44,6 @@ private:
     
     void SetActiveScreen(GameState newState);
 
+    void FinishMove();
     void ProcessKeyboardInput(std::span<const KEY_EVENT_RECORD> keyboardEvents);
 };

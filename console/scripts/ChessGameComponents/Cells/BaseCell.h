@@ -19,7 +19,6 @@ public:
     static constexpr std::size_t HEIGHT = height;
 
 protected:
-    static constexpr const RGB* SELECTED_CELL_COLOR = &Color::YELLOW;
     const RGB* _cellColor;
 
 private:
@@ -44,6 +43,6 @@ public:
 
     constexpr virtual void SetSelection(bool isSelected)
     {
-        _cellColor = isSelected ? SELECTED_CELL_COLOR : _unselectedCellColor;
+        _cellColor = isSelected ? &Color::SELECTION : _unselectedCellColor;
     }
 };

@@ -1,25 +1,29 @@
 #include "BaseBoardCell.h"
 
+#include "ChessPiece.h"
+
 void BaseBoardCell::SetSelection(bool isSelected)
 {
-    if (!(_isMarked && _piece.lock() == nullptr))
-    {
-        BaseCell::SetSelection(isSelected);
-        isSelected ? Blinkable::PushUpdatingBlinkable(this) : Blinkable::EraseUpdatingBlinkable(this);
-    }
-    else if (_isSelected)
-        Blinkable::EraseUpdatingBlinkable(this);
-    
+    bool useMark = _isMarked && !_piece.lock();
+    bool selectBorder = isSelected && !useMark;
+
+    BaseCell::SetSelection(selectBorder);
+
+    selectBorder ? Blinkable::PushUpdatingBlinkable(this) : Blinkable::EraseUpdatingBlinkable(this);
+
+    _mark.SetSelection(isSelected && useMark);
     _isSelected = isSelected;
 }
 
-void BaseBoardCell::SetMark(bool isMarked) noexcept
+void BaseBoardCell::SetMark(bool isMarked, std::span<std::weak_ptr<ChessPiece>> capturableChessPieces) noexcept
 {
     auto realPiece = _piece.lock();
     if (realPiece != nullptr)
         realPiece->SetIsCapturable(isMarked);
-    _isMarked = isMarked;
 
+    capturableChessPieces.empty() ? _mark.ClearCapturablePieces() : _mark.SetCapturablePieces(capturableChessPieces);
+
+    _isMarked = isMarked;
     SetSelection(_isSelected);
 }
 
@@ -55,19 +59,7 @@ TextBlock BaseBoardCell::BuildTextBlock(const TextBlock::RGB* outsideTextColor, 
                 piece->AddPiece(curLine);
             }
             else if (_isMarked)
-            {
-                if (_isSelected)
-                {
-                    auto curCellColor = curLine.GetActiveColor(TextBlock::ColorTarget::TEXT);
-                    bool isSuccessOfMark = curLine.TrySetActiveColor(TextBlock::ColorTarget::TEXT, SELECTED_CELL_COLOR);  
-                    curLine += CHARACTER_MARK;
-
-                    if(isSuccessOfMark)
-                        curLine.TrySetActiveColor(TextBlock::ColorTarget::TEXT, curCellColor);
-                }
-                else
-                    curLine += CHARACTER_MARK;
-            }
+                _mark.AddMark(curLine);
             else
                 curLine += L' ';
 

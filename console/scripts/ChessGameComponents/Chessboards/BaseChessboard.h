@@ -2,6 +2,7 @@
 
 #include <iostream>
 #include <memory>
+#include <numeric>
 #include <ranges>
 #include <vector>
 
@@ -11,19 +12,24 @@
 #include "ChessPiece.h"
 #include "Console.h"
 #include "ITextBlockManager.h"
-
+#include "King.h"
+#include "Move.h"
 #include "Utilits.h"
 #include "Vector2.h"
 
 class BaseChessboard : public ITextBlockManager
 {
+public:
+    struct IsCellAttacked
+    {
+        Vector2 cellPosition{};
+        bool isAttacked = false;
+    };
 protected:
-    using Corners = std::array<CornerEdgeCell, 4>;
-
-private:
     using RGB = TextBlock::RGB;
     using Color = TextBlock::Color;
     using Line = TextBlock::Line;
+    using Corners = std::array<CornerEdgeCell, 4>;
 
     struct ChessboardParts final
     {
@@ -64,12 +70,13 @@ private:
 	std::vector<BaseBoardCell> _cells;
     ChessboardEdges _edges;
     bool _isInverted = false;
+    Move::MoveContext _lastMoveCtx{.boardOfMove = this};
 
     int _selectedCellIndex = -1;
-    int _selectedMarkedCellIndex = -1;
+    int _selectedMarkedPositionIndex = -1;
+    std::vector<Move::AbsolutePosition> _positionsOfMarkedCells{};
 
-    std::vector<Vector2> _positionsOfMarkedCells{};
-
+    std::span<const std::shared_ptr<King>> _lastCheckedKingsTeam{};
 public:
 	constexpr explicit BaseChessboard(std::size_t chessboardSize);
     constexpr BaseChessboard(std::size_t chessboardSize, Corners corners);
@@ -78,17 +85,31 @@ public:
     constexpr std::size_t GetChessboardSize() const noexcept;
     constexpr Vector2 GetSizeInChars() const noexcept override;
     constexpr void SetIsInverted(bool isInverted) noexcept;
+
+    constexpr Vector2 CalculateCellPosition(std::size_t index) const noexcept;
+    constexpr std::size_t CalculateCellIndex(Vector2 cellPosition) const noexcept; 
+
     inline void SetPieceOnCell(const std::shared_ptr<ChessPiece>& chessPiece, Vector2 position, bool isPlayerMove) noexcept;
 
     void SetSelectedCell(Vector2 position);
     void SetNextMarkedCell(Utilits::DeltaMove direction);
+    void SetWhichCellsIsAttacked(
+        std::span<IsCellAttacked> _cellsPositions, 
+        bool byWhite, 
+        const Move::MoveContext* trialMoveCtx = nullptr,
+        bool stopWhenAttackWillBeFound = true
+    ) const;
+
+    inline void MovePieceOnAnotherCell(std::size_t fromCellIndex, Vector2 to, bool isPlayerMove);
+    inline void MovePieceOnAnotherCell(Vector2 from, Vector2 to, bool isPlayerMove);
 
     [[nodiscard]] 
-    bool CalculateAllowedMoves();
+    bool CalculateAllowedMoves(std::span<const std::shared_ptr<King>> ownKingsTeam);
     void ClearAllowedMoves();
 
-    bool ConfirmBothSelectedCells();
- 
+    [[nodiscard]] 
+    bool ConfirmBothSelectedCells(std::span<const std::shared_ptr<King>> oppositeKingsTeam);
+
     TextBlock BuildTextBlock(const TextBlock::RGB* outsideTextColor, const TextBlock::RGB* outsideBGColor) const override;
 private:
 	constexpr void BuildChessboard();
@@ -96,12 +117,35 @@ private:
     constexpr void SetEdgesSelection(Vector2 intersection, bool isSelected) noexcept;
     constexpr void SetEdgesSelection(std::size_t intersectionIndex, bool isSelected) noexcept;
 
-    constexpr Vector2 CalculateCellPosition(std::size_t index) const noexcept;
-    constexpr std::size_t CalculateCellIndex(Vector2 cellPosition) const noexcept; 
-
     void SetCellSelection(std::size_t cellIndex, bool isSelected);
     void SetMarkAlongEntireVectorOfMarkedCells(bool isMarked);
 
+    
+    void AreKingsInDanger(
+        std::vector<std::size_t>& kingIndices, 
+        std::shared_ptr<const ChessPiece> movingPiece, 
+        Move::MoveContext& lastMoveCtx,
+        bool stopWhenAttackWillBeFound = true
+    ) const;
+    void AreKingsInDanger(
+        std::vector<std::size_t>& kingIndices, 
+        std::shared_ptr<const ChessPiece> movingPiece, 
+        Move::AbsolutePosition to,
+        bool stopWhenAttackWillBeFound = true
+    ) const;
+    std::vector<size_t> AreKingsInDanger(
+        std::shared_ptr<const ChessPiece> movingPiece, 
+        Move::MoveContext& lastMoveCtx,
+        bool stopWhenAttackWillBeFound = true
+    ) const;    
+     std::vector<size_t> AreKingsInDanger(
+        std::shared_ptr<const ChessPiece> movingPiece, 
+        Move::AbsolutePosition to,
+        bool stopWhenAttackWillBeFound = true
+    ) const;
+
+    bool IsItAnymate(std::vector<std::size_t>& kingIndices) const;
+    
     void SortPositionsOfMarkedCells();
 
     TextBlock BuildHorizontalEdge(bool isTopEdge) const;

@@ -1,7 +1,6 @@
 #pragma once
 
 #include <concepts>
-#include <functional>
 #include <memory>
 #include <optional>
 #include <ranges>
@@ -9,25 +8,22 @@
 
 #include "Blinkable.h"
 #include "Console.h"
+#include "Move.h"
 #include "TextBlock.h"
 #include "Vector2.h"
 
 class ChessPiece : public Blinkable
 {
 public:
-    enum class MoveModifiers : std::size_t
+    enum SpecificPositionsQuery
     {
-        MOVE_TO_EMPTY_CELL = 1ull << 0,
-        MOVE_WITH_CAPTURING = 1ull << 1,
-        CAN_BE_FIRST_ONLY = 1ull << 2,
-        CONTINUE_DESPITE_FLAGS = 1ull << 3,
-        CONTINUE_DESPITE_PIECES = 1ull << 4,
-        CONTINUE_DESPITE_BORDERS = 1ull << 5
+        MOVE,
+        ATTACK
     };
-    struct MovePosition;
+protected:
     class Key;
 
-private:
+protected:
     using RGB = TextBlock::RGB;
     using Color = TextBlock::Color;
     using Line = TextBlock::Line;
@@ -37,15 +33,13 @@ protected:
     bool _isWhite = true;
     const RGB* _pieceColor{};
     Vector2 _position{-1, -1};
-    std::vector<std::vector<MovePosition>> _pathsForMoves;
+    std::vector<std::vector<Move::RelativePosition>> _pathsForMoves;
     bool _hadFirstMove = false;
     bool _isCapturable = false;
-    bool _shouldBeErased = false;
 
 private:
-    static constexpr const RGB* CAPTURABLE_PIECE_COLOR = &Color::RED;
     const RGB* _defaultPieceColor;
-    bool _isAlive = true;
+    bool _shouldBeErased = false;
 
 public:
     constexpr ChessPiece(const Key& constructorKey, wchar_t type, bool isWhite, std::size_t pathsForMovesCount);
@@ -63,15 +57,26 @@ public:
     constexpr bool GetHadFirstMove() const noexcept;
     constexpr bool GetShouldItBeErased() const noexcept;
     constexpr std::size_t GetCountOfFullPaths() const noexcept;
-    constexpr std::span<const MovePosition> GetFullPathForMove(int pathForMoveIndex) const;
+    constexpr std::span<const Move::RelativePosition> GetFullPathForMove(std::size_t pathForMoveIndex) const noexcept;
     constexpr void SetPosition(Vector2 position, bool isPlayerMove) noexcept;
     constexpr void SetErasureMark() noexcept;
 
+    virtual std::vector<Move::AbsolutePosition> GetSpecificAbsolutePositions(const Move::MoveContext& ctx, SpecificPositionsQuery query) const 
+    {
+        return {};
+    }
+
     void SetIsCapturable(bool isCapturable);
+
+    virtual void CompleteSpecificMove(Move::AbsolutePosition move, const Move::MoveContext& ctx)
+    {
+    }
+
     void AddPiece(Line& line) const;
 
     void Update() override;
 protected:
+    constexpr const RGB* GetDefaultPieceColor() const noexcept;
     virtual void InitializePathsForMoves() = 0;
 };
 

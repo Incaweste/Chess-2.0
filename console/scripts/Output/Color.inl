@@ -18,6 +18,11 @@ public:
     static constexpr RGB RED{255, 0, 0};
     static constexpr RGB WHITE{255, 255, 255};
     static constexpr RGB YELLOW{255, 255, 0};
+    static constexpr RGB ORANGE{255, 128, 0};
+
+    static constexpr RGB SELECTION = YELLOW;
+    static constexpr RGB CAPTURING = RED;
+    static constexpr RGB GOT_STALEMATE = ORANGE;
 
     Color() = delete;
 };
