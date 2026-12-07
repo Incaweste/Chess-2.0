@@ -49,16 +49,6 @@ public:
 
     constexpr bool operator==(const Vector2&) const noexcept = default;
 
-    constexpr Vector2 operator*(int factor)
-    {
-        return *this *= factor;        
-    }
-
-    constexpr Vector2 operator/(int factor)
-    {
-        return *this /= factor;        
-    }
-
     constexpr int GetVectorLengthSquared() const noexcept
     {
         return row * row + col * col;
@@ -72,6 +62,16 @@ public:
     friend constexpr Vector2 operator-(Vector2 first, const Vector2& second) noexcept
     {
         return Vector2{first.row - second.row, first.col - second.col};
+    }
+
+    friend constexpr Vector2 operator*(Vector2 vector, int factor)
+    {
+        return vector *= factor;        
+    }
+
+    friend constexpr Vector2 operator/(Vector2 vector, int factor)
+    {
+        return vector /= factor;        
     }
 
     friend constexpr Vector2 operator*(int factor, Vector2 vector) noexcept
