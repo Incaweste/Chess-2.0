@@ -113,3 +113,8 @@ std::unique_ptr<BaseChessPiece> BaseChessPiece::ShallowCopy() const
     copy->_position = _position;
     return copy;
 }
+
+std::wostream& operator<<(std::wostream& stream, const BaseChessPiece& piece)
+{
+    return stream << piece.Describe().c_str();
+}

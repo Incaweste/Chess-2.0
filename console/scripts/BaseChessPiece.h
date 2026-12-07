@@ -34,3 +34,5 @@ public:
     virtual std::unique_ptr<BaseChessPiece> Clone() const = 0;
     std::unique_ptr<BaseChessPiece> ShallowCopy() const;
 };
+
+std::wostream& operator<<(std::wostream& stream, const BaseChessPiece& piece);
