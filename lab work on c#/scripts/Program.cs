@@ -1,32 +1,46 @@
+using System.Runtime.InteropServices;
+
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 using IssueLog log = new IssueLog("LOG");
-Pawn pawn = new Pawn();
-Rook rook = new Rook(false);
-PieceValue pawnValue = new PieceValue(pawn.ChessPieceValue);
-PieceValue rookValue = new PieceValue(rook.ChessPieceValue);
-PieceValue total = pawnValue + rookValue;
-Console.WriteLine($"Values: {pawnValue} + {rookValue} = {total}");
-total += pawnValue;
-Console.WriteLine($"After +=: {total}");
-Console.WriteLine($"Equal = {pawnValue == new PieceValue(1)}, different = {pawnValue != rookValue}");
-Console.WriteLine($"Equal pieces = {pawn == pawn.Clone()}");
-Console.WriteLine($"Internal units = {total.Units}");
-BaseChessPiece piece = rook;
-Console.WriteLine($"Base reference: {piece}");
 
-Inventory<Pawn> pawns = new Inventory<Pawn>();
-pawns.Add(pawn);
-pawns.AddCopy(pawn);
-Inventory<Rook> rooks = new Inventory<Rook>();
-rooks.Add(rook);
-rooks.AddCopy(rook);
-Console.WriteLine($"Inventory counts: {pawns.GetPieces().Count}, {rooks.GetPieces().Count}");
-Console.WriteLine($"Find by name: {pawns.Find("Pawn")}");
-Console.WriteLine($"Find by value: {rooks.Find(new PieceValue(5))}");
-Console.WriteLine($"Inventory totals: {pawns.GetTotalValue()}, {rooks.GetTotalValue()}");
+static void PrintPieces<T>(IEnumerable<T> range) where T : BaseChessPiece
+{
+    Console.WriteLine(string.Join(" ", range.Select(piece => piece.Name)));
+}
 
-int[] values = {pawn.ChessPieceValue, rook.ChessPieceValue};
-double[] estimates = {1.0, 5.0};
-Console.WriteLine($"Numeric totals: {PieceCalculations.SumValues<int>(values)}, {PieceCalculations.SumValues<double>(estimates)}");
-// PieceCalculations.SumValues<string>(new[] {"Pawn", "Rook"}); // INumber<T> rejects strings.
-// Inventory<int> invalidInventory; // BaseChessPiece constraint rejects int.
+string[] names = {"Pawn", "Rook"};
+List<BaseChessPiece> pieces = new List<BaseChessPiece> {
+    new Rook(false), new Pawn(), new Pawn(false), new Rook()
+};
+Console.WriteLine($"Min/max: {pieces.MinBy(piece => piece.ChessPieceValue)!.Name}/{pieces.MaxBy(piece => piece.ChessPieceValue)!.Name}");
+Console.WriteLine($"Find Rook = {Array.IndexOf(names, "Rook") >= 0}");
+BaseChessPiece? firstWhite = pieces.Find(piece => piece.IsWhitePiece);
+Console.WriteLine($"Find white: {firstWhite?.Name}");
+
+List<BaseChessPiece> copied = pieces.ToList();
+LinkedList<BaseChessPiece> queue = new LinkedList<BaseChessPiece>(pieces.Where(piece => piece.IsWhitePiece));
+SortedDictionary<string, int> counts = new SortedDictionary<string, int>(StringComparer.Ordinal);
+pieces.ForEach(piece => {
+    counts.TryGetValue(piece.Name, out int count);
+    counts[piece.Name] = count + 1;
+});
+ReadOnlySpan<BaseChessPiece> preview = CollectionsMarshal.AsSpan(pieces).Slice(0, 2);
+Console.WriteLine($"Containers: array={names.Length}, vector={pieces.Count}, list={queue.Count}, map={counts.Count}, span={preview.Length}");
+Console.Write("Queue: "); PrintPieces(queue);
+Console.WriteLine($"Preview: {preview[0].Name} {preview[1].Name}");
+Console.WriteLine($"Counts: Pawn={counts["Pawn"]}, Rook={counts["Rook"]}");
+
+List<string> catalog = new List<string>(names);
+catalog.Remove("Rook");
+copied.RemoveAll(piece => !piece.IsWhitePiece);
+copied.Sort((left, right) => left.ChessPieceValue.CompareTo(right.ChessPieceValue));
+Console.WriteLine($"After remove: catalog={catalog.Count}, white={copied.Count}");
+Console.Write("Sorted white: "); PrintPieces(copied);
+
+List<int> values = pieces.Select(piece => piece.ChessPieceValue).ToList();
+Console.WriteLine($"Transformed total: {values.Sum()}");
+IEnumerable<string> lazyNames = pieces.Select(piece => piece.Name);
+Console.WriteLine("Lazy names: " + string.Join(" ", lazyNames));
+Console.WriteLine($"Any black = {pieces.Any(piece => !piece.IsWhitePiece)}");
+queue.RemoveFirst();
+Console.WriteLine($"Queue after pop: {queue.Count}");
