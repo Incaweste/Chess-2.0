@@ -8,6 +8,7 @@
 #include <ranges>
 #include <span>
 #include <vector>
+#include <variant>
 #include "Inventory.h"
 #include "Pawn.h"
 #include "PieceCalculations.h"
@@ -68,5 +69,23 @@ int main()
         [](const auto& piece) { return !piece->GetIsWhitePiece(); }) << std::endl;
     queue.pop_front();
     std::wcout << L"Queue after pop: " << queue.size() << std::endl;
+    int limit = 1;
+    auto frozen = [limit](const BaseChessPiece& piece) { return piece.GetChessPieceValue() <= limit; };
+    auto live = [&limit](const BaseChessPiece& piece) { return piece.GetChessPieceValue() <= limit; };
+    limit = 5;
+    std::wcout << L"Capture: value=" << frozen(*pieces[0]) << L", reference=" << live(*pieces[0]) << std::endl;
+
+    Inventory<BaseChessPiece> inventory;
+    std::for_each(pieces.begin(), pieces.end(), [&inventory](const auto& piece) { inventory.Add(piece); });
+    std::variant<std::string, PieceValue> query = std::string("Pawn");
+    auto findQuery = [&inventory](const auto& key) { return inventory.Find(key); };
+    std::wcout << L"Query by name: " << *std::visit(findQuery, query) << std::endl;
+    query = PieceValue(5);
+    std::wcout << L"Query by value: " << *std::visit(findQuery, query) << std::endl;
+
+    inventory.SetFilter([](const BaseChessPiece& piece) { return piece.GetIsWhitePiece(); });
+    std::wcout << L"White filter: "; printPieces(inventory.GetMatching());
+    inventory.SetFilter([limit = 1](const BaseChessPiece& piece) { return piece.GetChessPieceValue() <= limit; });
+    std::wcout << L"Cheap filter: "; printPieces(inventory.GetMatching());
     return 0;
 }
