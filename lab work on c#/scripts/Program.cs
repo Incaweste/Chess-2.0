@@ -44,3 +44,25 @@ Console.WriteLine("Lazy names: " + string.Join(" ", lazyNames));
 Console.WriteLine($"Any black = {pieces.Any(piece => !piece.IsWhitePiece)}");
 queue.RemoveFirst();
 Console.WriteLine($"Queue after pop: {queue.Count}");
+
+int limit = 1;
+int snapshot = limit;
+Func<BaseChessPiece, bool> frozen = piece => piece.ChessPieceValue <= snapshot;
+Func<BaseChessPiece, bool> live = piece => piece.ChessPieceValue <= limit;
+limit = 5;
+Console.WriteLine($"Capture: snapshot={frozen(pieces[0])}, variable={live(pieces[0])}");
+
+Inventory<BaseChessPiece> inventory = new Inventory<BaseChessPiece>();
+pieces.ForEach(piece => inventory.Add(piece));
+BaseChessPiece? FindQuery(PieceQuery query) => query switch {
+    PieceNameQuery byName => inventory.Find(byName.Name),
+    PieceValueQuery byValue => inventory.Find(byValue.Value),
+    _ => throw new ArgumentException("Unknown piece query.", nameof(query))
+};
+Console.WriteLine($"Query by name: {FindQuery(new PieceNameQuery("Pawn"))}");
+Console.WriteLine($"Query by value: {FindQuery(new PieceValueQuery(new PieceValue(5)))}");
+
+inventory.SetFilter(piece => piece.IsWhitePiece);
+Console.Write("White filter: "); PrintPieces(inventory.GetMatching());
+inventory.SetFilter(piece => piece.ChessPieceValue <= 1);
+Console.Write("Cheap filter: "); PrintPieces(inventory.GetMatching());
