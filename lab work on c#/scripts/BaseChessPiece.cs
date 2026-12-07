@@ -59,6 +59,9 @@ public abstract class BaseChessPiece : IComparable
         return (BaseChessPiece)MemberwiseClone();
     }
 
+    public static bool operator ==(BaseChessPiece? left, BaseChessPiece? right) => object.Equals(left, right);
+    public static bool operator !=(BaseChessPiece? left, BaseChessPiece? right) => !object.Equals(left, right);
+
     public override bool Equals(object? obj)
     {
         if (ReferenceEquals(this, obj))
