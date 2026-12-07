@@ -1,43 +1,72 @@
+#include <algorithm>
 #include <array>
 #include <fcntl.h>
 #include <io.h>
-#include <memory>
-#include "Pawn.h"
-#include "Rook.h"
+#include <iterator>
+#include <list>
+#include <map>
+#include <ranges>
+#include <span>
+#include <vector>
 #include "Inventory.h"
+#include "Pawn.h"
 #include "PieceCalculations.h"
+#include "Rook.h"
 
 int main()
 {
     _setmode(_fileno(stdout), _O_U16TEXT);
-    auto pawn = std::make_shared<Pawn>();
-    auto rook = std::make_shared<Rook>(false);
-    PieceValue pawnValue(pawn->GetChessPieceValue());
-    PieceValue rookValue(rook->GetChessPieceValue());
-    PieceValue total = pawnValue + rookValue;
-    std::wcout << L"Values: " << pawnValue << L" + " << rookValue << L" = " << total << std::endl;
-    total += pawnValue;
-    std::wcout << L"After +=: " << total << std::endl;
-    std::wcout << L"Equal = " << (pawnValue == PieceValue(1))
-        << L", less = " << (pawnValue < rookValue) << std::endl;
-    const BaseChessPiece& piece = *rook;
-    std::wcout << L"Base reference: " << piece << std::endl;
+    std::array<std::string, 2> names{"Pawn", "Rook"};
+    std::vector<std::shared_ptr<BaseChessPiece>> pieces{
+        std::make_shared<Rook>(false), std::make_shared<Pawn>(),
+        std::make_shared<Pawn>(false), std::make_shared<Rook>()};
+    auto printPieces = [](auto&& range) {
+        std::ranges::for_each(range, [](const auto& piece) { std::wcout << piece->GetName().c_str() << L' '; });
+        std::wcout << std::endl;
+    };
 
-    Inventory<Pawn> pawns;
-    pawns.Add(pawn);
-    pawns.AddCopy(*pawn);
-    Inventory<Rook> rooks;
-    rooks.Add(rook);
-    rooks.AddCopy(*rook);
-    std::wcout << L"Inventory counts: " << pawns.GetPieces().size() << L", " << rooks.GetPieces().size() << std::endl;
-    std::wcout << L"Find by name: " << *pawns.Find("Pawn") << std::endl;
-    std::wcout << L"Find by value: " << *rooks.Find(PieceValue(5)) << std::endl;
-    std::wcout << L"Inventory totals: " << pawns.GetTotalValue() << L", " << rooks.GetTotalValue() << std::endl;
+    auto byValue = [](const auto& left, const auto& right) {
+        return left->GetChessPieceValue() < right->GetChessPieceValue();
+    };
+    std::wcout << L"Min/max: " << (*std::min_element(pieces.begin(), pieces.end(), byValue))->GetName().c_str()
+        << L"/" << (*std::max_element(pieces.begin(), pieces.end(), byValue))->GetName().c_str() << std::endl;
+    std::wcout << L"Find Rook = " << (std::find(names.begin(), names.end(), "Rook") != names.end()) << std::endl;
+    auto firstWhite = std::find_if(pieces.begin(), pieces.end(), [](const auto& piece) { return piece->GetIsWhitePiece(); });
+    std::wcout << L"Find white: " << (*firstWhite)->GetName().c_str() << std::endl;
 
-    std::array<int, 2> values{pawn->GetChessPieceValue(), rook->GetChessPieceValue()};
-    std::array<double, 2> estimates{1.0, 5.0};
-    std::wcout << L"Numeric totals: " << SumValues<int>(values) << L", " << SumValues<double>(estimates) << std::endl;
-    // SumValues<std::string>(std::array<std::string, 2>{"Pawn", "Rook"}); // PieceNumber rejects strings.
-    // Inventory<int> invalidInventory; // std::derived_from rejects int.
+    std::vector<std::shared_ptr<BaseChessPiece>> copied;
+    std::copy(pieces.begin(), pieces.end(), std::back_inserter(copied));
+    std::list<std::shared_ptr<BaseChessPiece>> queue;
+    std::copy_if(pieces.begin(), pieces.end(), std::back_inserter(queue),
+        [](const auto& piece) { return piece->GetIsWhitePiece(); });
+    std::map<std::string, int> counts;
+    std::for_each(pieces.begin(), pieces.end(), [&counts](const auto& piece) { ++counts[piece->GetName()]; });
+    std::span<const std::shared_ptr<BaseChessPiece>> preview(pieces.data(), 2);
+    std::wcout << L"Containers: array=" << names.size() << L", vector=" << pieces.size()
+        << L", list=" << queue.size() << L", map=" << counts.size() << L", span=" << preview.size() << std::endl;
+    std::wcout << L"Queue: "; printPieces(queue);
+    std::wcout << L"Preview: "; printPieces(preview);
+    std::wcout << L"Counts: Pawn=" << counts.at("Pawn") << L", Rook=" << counts.at("Rook") << std::endl;
+
+    std::vector<std::string> catalog(names.begin(), names.end());
+    catalog.erase(std::remove(catalog.begin(), catalog.end(), "Rook"), catalog.end());
+    copied.erase(std::remove_if(copied.begin(), copied.end(),
+        [](const auto& piece) { return !piece->GetIsWhitePiece(); }), copied.end());
+    std::sort(copied.begin(), copied.end(), byValue);
+    std::wcout << L"After remove: catalog=" << catalog.size() << L", white=" << copied.size() << std::endl;
+    std::wcout << L"Sorted white: "; printPieces(copied);
+
+    std::vector<int> values;
+    std::transform(pieces.begin(), pieces.end(), std::back_inserter(values),
+        [](const auto& piece) { return piece->GetChessPieceValue(); });
+    std::wcout << L"Transformed total: " << SumValues<int>(values) << std::endl;
+    auto lazyNames = pieces | std::views::transform([](const auto& piece) -> const std::string& { return piece->GetName(); });
+    std::wcout << L"Lazy names: ";
+    std::ranges::for_each(lazyNames, [](const std::string& name) { std::wcout << name.c_str() << L' '; });
+    std::wcout << std::endl;
+    std::wcout << L"Any black = " << std::any_of(pieces.begin(), pieces.end(),
+        [](const auto& piece) { return !piece->GetIsWhitePiece(); }) << std::endl;
+    queue.pop_front();
+    std::wcout << L"Queue after pop: " << queue.size() << std::endl;
     return 0;
 }

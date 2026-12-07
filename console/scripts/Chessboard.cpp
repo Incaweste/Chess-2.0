@@ -1,4 +1,5 @@
 #include "Chessboard.h"
+#include <ranges>
 
 Chessboard::Chessboard(int edgeLength, int maxChessPiecesValue) : _edgeLength{edgeLength}, _maxChessPiecesValue{maxChessPiecesValue}
 {
@@ -66,13 +67,13 @@ void Chessboard::RemoveChessPiece(const std::weak_ptr<BaseChessPiece>& weakRemov
         throw ChessRuleException("The piece is not on the chessboard.");
 
     int index = removingChessPiece->GetIndexInChessboard();
-    for (auto it = std::next(necessaryPiece); it != weakCurChessPieces.end(); ++it)
-    {
-        auto piece = GetRealPointerOfChessPiece(*it);
-        _wcharChessboard[index] = piece->GetWcharChessPiece();
-        piece->SetIndexInChessboard(index);
-        index += isWhitePiece ? 1 : -1;
-    }
+    std::for_each(std::next(necessaryPiece), weakCurChessPieces.end(),
+        [this, &index, isWhitePiece](const auto& weakPiece) {
+            auto piece = GetRealPointerOfChessPiece(weakPiece);
+            _wcharChessboard[index] = piece->GetWcharChessPiece();
+            piece->SetIndexInChessboard(index);
+            index += isWhitePiece ? 1 : -1;
+        });
     _wcharChessboard[index] = L' ';
     weakCurChessPieces.erase(necessaryPiece);
     int& curChessPiecesValue = isWhitePiece ? _whiteChessPiecesValue : _blackChessPiecesValue;
@@ -91,12 +92,13 @@ void Chessboard::PrintChessboard() const
 	std::wcout << std::wstring(_edgeLength, Parts::HORIZONTAL_BORDER);
 	std::wcout << Parts::TOP_RIGHT_CORNER << std::endl;
 
-	for (int i = 0; i < _edgeLength; ++i)
-	{
-		std::wcout << Parts::VERTICAL_BORDER;
-		std::copy(_wcharChessboard.begin() + i * _edgeLength, _wcharChessboard.begin() + (i + 1) * _edgeLength, std::ostream_iterator<wchar_t, wchar_t>(std::wcout));
-		std::wcout << Parts::VERTICAL_BORDER << std::endl;
-	}
+    std::ranges::for_each(std::views::iota(0, _edgeLength), [this](int i) {
+        std::wcout << Parts::VERTICAL_BORDER;
+        std::copy(_wcharChessboard.begin() + i * _edgeLength,
+            _wcharChessboard.begin() + (i + 1) * _edgeLength,
+            std::ostream_iterator<wchar_t, wchar_t>(std::wcout));
+        std::wcout << Parts::VERTICAL_BORDER << std::endl;
+    });
 
 	std::wcout << Parts::BOTTOM_LEFT_CORNER;
 	std::wcout << std::wstring(_edgeLength, Parts::HORIZONTAL_BORDER);
