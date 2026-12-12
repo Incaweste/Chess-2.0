@@ -1,0 +1,36 @@
+{
+    "version": 1,
+    "name": "PlayerActions",
+    "maps": [
+        {
+            "name": "Normal",
+            "id": "8cf6da16-8fff-480f-8ef4-c4efca954082",
+            "actions": [
+                {
+                    "name": "Esc",
+                    "type": "Button",
+                    "id": "ca38b09b-2e38-41b2-a7b4-cb78699031f0",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                }
+            ],
+            "bindings": [
+                {
+                    "name": "",
+                    "id": "26d7a245-6be5-4348-bc18-c01ee1ba0a47",
+                    "path": "<Keyboard>/escape",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Esc",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                }
+            ]
+        }
+    ],
+    "controlSchemes": []
+}
