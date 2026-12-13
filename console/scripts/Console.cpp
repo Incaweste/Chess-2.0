@@ -16,7 +16,7 @@ bool Console::Enable()
     {
         _outSaved = true;
         const DWORD wanted = _oldOutMode | ENABLE_PROCESSED_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING;
-        ansiEnabled = (wanted == _oldOutMode) || SetConsoleMode(INPUT_HANDLE, wanted);
+        ansiEnabled = (wanted == _oldOutMode) || SetConsoleMode(OUTPUT_HANDLE, wanted);
     }
 
     if (IsValid(INPUT_HANDLE) && GetConsoleMode(INPUT_HANDLE, &_oldInMode))
